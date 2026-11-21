@@ -11,6 +11,7 @@ Las reglas de negocio críticas (stock, precio congelado, estados del folio,
 vencimiento) viven en schema.sql como restricciones y triggers.
 
 Configuración: archivo .env (NO se sube a GitHub), ver .env.example
+Capa: MODELO (infraestructura). Ninguna otra parte del código abre conexiones.
 """
 from __future__ import annotations
 
@@ -102,25 +103,12 @@ def ejecutar(sql: str, params: Sequence[Any] | dict | None = None) -> Optional[d
         return cur.fetchone() if cur.description else None
 
 
-def get_db_connection():
-    """
-    [OBSOLETA — se elimina en la Fase 2]
-    Se conserva solo para que el app.py del prototipo siga funcionando.
-    El código nuevo debe usar transaccion() / consultar() / ejecutar().
-    """
-    try:
-        return psycopg2.connect(**_parametros_conexion())
-    except (psycopg2.Error, RuntimeError) as e:
-        print(f"Error al conectar a PostgreSQL: {e}")
-        return None
-
-
 # Errores lanzados por los triggers (SQLSTATE P000x) -> mensajes para el usuario.
 ERRORES_NEGOCIO = {
     "P0001": "El producto no está disponible.",
     "P0002": "No hay stock suficiente para apartar este producto.",
     "P0003": "Ese folio ya está cerrado.",
-    "P0004": "Los folios cerrados son registros históricos y no pueden modificarse.",
+    "P0004": "Ese folio ya está cerrado (entregado, cancelado o expirado) y no puede modificarse.",
 }
 
 
@@ -160,6 +148,8 @@ def init_db() -> None:
 
 def crear_admin(email: str, nombre: str, password: str) -> dict:
     """Los ADMIN no se registran desde la web: se crean por CLI (mínimo privilegio)."""
+    if len(password) < 8:
+        raise ValueError("La contraseña debe tener al menos 8 caracteres.")
     return ejecutar(
         """
         INSERT INTO usuarios (email, password_hash, nombre, rol, email_verificado)
@@ -168,6 +158,14 @@ def crear_admin(email: str, nombre: str, password: str) -> dict:
         """,
         (email.strip().lower(), generate_password_hash(password), nombre.strip()),
     )
+
+
+def salud() -> bool:
+    """Comprueba que la base responde (usado por /salud)."""
+    try:
+        return consultar_uno("SELECT 1 AS ok")["ok"] == 1
+    except (psycopg2.Error, RuntimeError):
+        return False
 
 
 def expirar_folios() -> int:
@@ -192,18 +190,20 @@ def crear_admin_command(email: str, nombre: str, password: str) -> None:
     try:
         u = crear_admin(email, nombre, password)
         click.echo(f"Administrador creado: {u['email']} (id {u['id']})")
+    except ValueError as exc:
+        click.echo(f"No se pudo crear: {exc}", err=True)
     except psycopg2.Error as exc:
         click.echo(f"No se pudo crear: {mensaje_error(exc)}", err=True)
 
 
 @click.command("expirar-folios")
 def expirar_folios_command() -> None:
-    """Programar 1 vez al día (cron):  0 3 * * *  cd /ruta/proyecto && flask expirar-folios"""
+    """Programar 1 vez al día (cron):  0 3 * * *  cd /ruta/proyecto && .venv/bin/flask expirar-folios"""
     click.echo(f"Folios expirados: {expirar_folios()}")
 
 
 def init_app(app) -> None:
-    """Registra los comandos CLI. Llamar desde la app:  db.init_app(app)"""
+    """Registra los comandos CLI (lo llama create_app)."""
     app.cli.add_command(init_db_command)
     app.cli.add_command(crear_admin_command)
     app.cli.add_command(expirar_folios_command)

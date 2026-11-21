@@ -1,10 +1,3 @@
-argon2-cffi
-blinker
-click
-Flask
-itsdangerous
-Jinja2
-MarkupSafe
-psycopg2-binary
-python-dotenv
-Werkzeug
+Flask>=3.0
+psycopg2-binary>=2.9
+python-dotenv>=1.0

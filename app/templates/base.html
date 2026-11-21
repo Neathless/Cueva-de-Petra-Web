@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+{# Plantilla base de la app: barra de navegación + mensajes. Diseño definitivo en Fase 3. #}
+
+{% block content %}
+<nav class="navbar navbar-expand-md navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{{ url_for('cliente.catalogo') }}">La Cueva de Petra</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menú">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('cliente.catalogo') }}">Catálogo</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('cafeteria.menu') }}">Cafetería</a></li>
+        {% if g.usuario and g.usuario.rol == 'CLIENTE' %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('cliente.mis_apartados') }}">Mis apartados</a></li>
+        {% endif %}
+        {% if g.usuario and g.usuario.rol == 'ADMIN' %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Panel</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.inventario') }}">Inventario</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.folios_lista') }}">Folios</a></li>
+        {% endif %}
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        {% if g.usuario %}
+          <span class="text-light small">{{ g.usuario.nombre }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-light btn-sm">Cerrar sesión</button>
+          </form>
+        {% else %}
+          <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+          <a class="btn btn-light btn-sm" href="{{ url_for('auth.registro') }}">Crear cuenta</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for categoria, mensaje in mensajes %}
+      <div class="alert alert-{{ categoria if categoria != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+        {{ mensaje }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block cuerpo %}{% endblock %}
+</main>
+{% endblock %}

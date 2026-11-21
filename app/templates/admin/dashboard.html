@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Panel | Cueva de Petra{% endblock %}
+{% block cuerpo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 m-0">Panel de administración</h1>
+  <form method="post" action="{{ url_for('admin.folios_expirar') }}" class="m-0">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-secondary btn-sm" title="Ejecuta el mismo proceso que corre a diario">
+      Procesar vencidos ({{ resumen.vencidos_sin_procesar }})
+    </button>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for etiqueta, valor in [('Apartados', resumen.apartados), ('Entregados', resumen.entregados),
+                              ('Cancelados', resumen.cancelados), ('Expirados', resumen.expirados)] %}
+  <div class="col-6 col-md-2"><div class="card"><div class="card-body">
+    <div class="small text-muted">{{ etiqueta }}</div><div class="fs-3 fw-bold">{{ valor }}</div>
+  </div></div></div>
+  {% endfor %}
+  <div class="col-12 col-md-4"><div class="card"><div class="card-body">
+    <div class="small text-muted">Total vendido (folios entregados)</div>
+    <div class="fs-3 fw-bold">{{ resumen.total_vendido|moneda }}</div>
+  </div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h2 class="h5">Apartados por recoger</h2>
+    {% if pendientes %}
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Folio</th><th>Cliente</th><th>Producto</th><th>Total</th><th>Vence</th></tr></thead>
+      <tbody>
+      {% for f in pendientes %}
+        <tr class="{{ 'table-danger' if f.vencido_sin_procesar }}">
+          <td class="font-monospace">{{ f.codigo }}</td><td>{{ f.cliente }}</td><td>{{ f.producto }}</td>
+          <td>{{ f.total|moneda }}</td><td class="small">{{ f.vence_en|fecha }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <a href="{{ url_for('admin.folios_lista') }}" class="small">Ver todos los folios &rarr;</a>
+    {% else %}<p class="text-muted">No hay apartados pendientes.</p>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    <h2 class="h5">Alerta de stock bajo</h2>
+    {% if stock_bajo %}
+    <ul class="list-group">
+      {% for p in stock_bajo %}
+        <li class="list-group-item d-flex justify-content-between">
+          <a href="{{ url_for('admin.producto_editar', producto_id=p.id) }}">{{ p.nombre }}</a>
+          <span class="badge {{ 'bg-danger' if p.stock == 0 else 'bg-warning text-dark' }}">{{ p.stock }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted">Todo el inventario tiene stock suficiente.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
