@@ -1,39 +1,56 @@
 {% extends "base.html" %}
-{% block title %}{{ p.nombre }} | Cueva de Petra{% endblock %}
+{% from "_iconos.html" import icono %}
+{% block title %}{{ p.nombre }} | La Cueva de Petra{% endblock %}
 {% block cuerpo %}
-<a href="{{ url_for('cliente.catalogo') }}" class="small">&larr; Volver al catálogo</a>
-<div class="row g-4 mt-1">
-  <div class="col-md-5">
-    {% if p.imagen_url %}
-      <img src="{{ p.imagen_url }}" class="img-fluid rounded" alt="{{ p.nombre }}">
-    {% else %}
-      <div class="bg-light rounded d-flex align-items-center justify-content-center text-muted" style="height:320px">Sin imagen</div>
-    {% endif %}
-  </div>
-  <div class="col-md-7">
-    <div class="small text-muted">{{ p.franquicia or 'Sin franquicia' }} · {{ p.categoria }}</div>
-    <h1 class="h3">{{ p.nombre }}</h1>
-    {% if p.precio_oferta %}
-      <span class="badge bg-danger">Oferta</span>
-      <span class="text-decoration-line-through text-muted">{{ p.precio|moneda }}</span>
-    {% endif %}
-    <div class="display-6 fw-bold">{{ p.precio_final|moneda }}</div>
-    <p class="{{ 'text-success' if p.stock > 0 else 'text-danger' }}">
-      {{ p.stock ~ ' pieza(s) disponible(s)' if p.stock > 0 else 'Agotado' }}
-    </p>
-    {% if p.descripcion %}<p>{{ p.descripcion }}</p>{% endif %}
+<a class="volver" href="{{ url_for('cliente.catalogo') }}">{{ icono('flecha-izq') }} Volver al catálogo</a>
 
-    {% if p.stock > 0 %}
-      {% if g.usuario and g.usuario.rol == 'CLIENTE' %}
+<div class="detalle">
+  <div class="sticker detalle__foto">
+    <div class="producto__etiquetas">
+      {% if p.precio_oferta %}<span class="chip chip--rosa inclinado-izq">Oferta</span>{% endif %}
+      {% if p.es_preventa %}<span class="chip chip--celeste inclinado-der">Preventa</span>{% endif %}
+    </div>
+    <div class="producto__foto">
+      {% if p.imagen_url %}
+        <img src="{{ p.imagen_url }}" alt="{{ p.nombre }}">
+      {% else %}
+        <div class="sin-foto">{{ icono('foto') }}<span>Foto próximamente</span></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detalle__info">
+    <span class="producto__meta suave">{{ p.franquicia or 'Sin franquicia' }} · {{ p.categoria }}</span>
+    <h1>{{ p.nombre }}</h1>
+    <div class="detalle__precio">
+      <span class="precio num">{{ p.precio_final|moneda }}</span>
+      {% if p.precio_oferta %}<span class="precio--antes num">Antes {{ p.precio|moneda }}</span>{% endif %}
+    </div>
+    {% if p.stock == 0 %}<span class="chip chip--rojo">Agotado</span>
+    {% elif p.stock <= 3 %}<span class="chip chip--amarillo">¡Últimas {{ p.stock }} piezas!</span>
+    {% else %}<span class="chip chip--slime">{{ p.stock }} piezas disponibles</span>{% endif %}
+
+    {% if p.descripcion %}<p class="descripcion">{{ p.descripcion }}</p>{% endif %}
+
+    <div class="apartado">
+      {% if p.stock == 0 %}
+        <p>Esta pieza se agotó. Pregunta en tienda si volverá a llegar.</p>
+      {% elif g.usuario and g.usuario.rol == 'CLIENTE' %}
         <form method="post" action="{{ url_for('cliente.apartar', producto_id=p.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-dark btn-lg">Apartar (Click &amp; Collect)</button>
+          <button class="btn btn--slime btn--grande btn--bloque">{{ icono('boleto') }} Apartar</button>
         </form>
-        <p class="small text-muted mt-2">Se genera un folio. Pagas y recoges en sucursal dentro del plazo del apartado.</p>
       {% elif not g.usuario %}
-        <a class="btn btn-dark btn-lg" href="{{ url_for('auth.login', next=request.path) }}">Inicia sesión para apartar</a>
+        <a class="btn btn--slime btn--grande btn--bloque" href="{{ url_for('auth.login', next=request.path) }}">Inicia sesión para apartar</a>
+      {% else %}
+        <p class="suave">Las cuentas de administrador no pueden apartar productos.</p>
       {% endif %}
-    {% endif %}
+      <ul>
+        <li>No pagas nada en línea: recibes un folio al instante.</li>
+        <li>Tu folio vale {{ dias_apartado }} {{ 'día' if dias_apartado == 1 else 'días' }}. Paga y recoge en tienda dentro de ese plazo.</li>
+        <li>Si no pasas por ella, la pieza vuelve a estar disponible.</li>
+      </ul>
+    </div>
   </div>
 </div>
 {% endblock %}

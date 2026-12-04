@@ -1,0 +1,28 @@
+FOTOS DEL MENÚ DE LA CAFETERÍA
+
+Coloca aquí la foto de cada platillo con EXACTAMENTE el nombre indicado.
+Formatos: .webp (recomendado), .jpg o .png  ·  Cuadradas, mínimo 600x600 px.
+Si un archivo no existe, el menú muestra un ícono en su lugar.
+
+BEBIDAS DE IMPORTACIÓN
+  ramune-original-japones.webp   ->  Ramune original japonés
+  te-verde-matcha-latte-frio.webp   ->  Té verde matcha latte frío
+  calpis-soda-de-uva.webp   ->  Calpis soda de uva
+  milkis-coreano-clasico.webp   ->  Milkis coreano clásico
+  cerveza-asahi-super-dry.webp   ->  Cerveza Asahi Super Dry
+
+SNACKS Y BOTANAS
+  pocky-chocolate-y-almendra.webp   ->  Pocky chocolate y almendra
+  mochi-tradicional-surtido-3-piezas.webp   ->  Mochi tradicional surtido (3 piezas)
+  onigiri-de-salmon-y-furikake.webp   ->  Onigiri de salmón y furikake
+  dorayaki-de-nutella-y-fresa.webp   ->  Dorayaki de Nutella y fresa
+
+RAMEN
+  tonkotsu-ramen-especial.webp   ->  Tonkotsu ramen especial
+  miso-ramen-picante.webp   ->  Miso ramen picante
+  shoyu-ramen-veggie.webp   ->  Shoyu ramen veggie
+
+ENTRADAS IZAKAYA
+  gyozas-japonesas-doradas.webp   ->  Gyozas japonesas doradas
+  takoyaki-tradicional-de-osaka.webp   ->  Takoyaki tradicional de Osaka
+  edamames-con-sal-de-mar.webp   ->  Edamames con sal de mar

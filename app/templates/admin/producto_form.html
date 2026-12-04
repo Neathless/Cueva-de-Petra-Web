@@ -1,80 +1,82 @@
 {% extends "base.html" %}
+{% from "_iconos.html" import icono %}
 {% set titulo = 'Editar figura' if actual else 'Alta de figura' %}
-{% block title %}{{ titulo }} | Cueva de Petra{% endblock %}
-{% macro error(campo) %}{% if errores[campo] %}<div class="invalid-feedback d-block">{{ errores[campo] }}</div>{% endif %}{% endmacro %}
-{% macro invalido(campo) %}{% if errores[campo] %}is-invalid{% endif %}{% endmacro %}
+{% block title %}{{ titulo }} | La Cueva de Petra{% endblock %}
+{% macro error(c) %}{% if errores[c] %}<span class="error-campo" id="{{ c }}-error">{{ errores[c] }}</span>{% endif %}{% endmacro %}
+{% macro inv(c) %}{% if errores[c] %}aria-invalid="true" aria-describedby="{{ c }}-error"{% endif %}{% endmacro %}
 {% block cuerpo %}
-<a href="{{ url_for('admin.inventario') }}" class="small">&larr; Volver al inventario</a>
-<h1 class="h3 my-3">{{ titulo }}</h1>
+<a class="volver" href="{{ url_for('admin.inventario') }}">{{ icono('flecha-izq') }} Volver al inventario</a>
+<div class="encabezado"><h1>{{ titulo }}</h1></div>
 
-<form method="post" novalidate class="row g-3" style="max-width: 820px">
+<form method="post" enctype="multipart/form-data" novalidate class="form-producto" data-avisar-cambios>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-  <div class="col-12">
-    <label class="form-label" for="nombre">Nombre <span class="text-danger">*</span></label>
-    <input class="form-control {{ invalido('nombre') }}" id="nombre" name="nombre" maxlength="150" value="{{ valores.nombre }}" required>
-    {{ error('nombre') }}
+  <div class="form-producto__campos">
+    <div class="campo col-6">
+      <label for="nombre">Nombre <span class="req" aria-hidden="true">*</span></label>
+      <input class="entrada" id="nombre" name="nombre" maxlength="150" value="{{ valores.nombre }}" placeholder="Figura chibi Hatsune Miku" required {{ inv('nombre') }}>
+      {{ error('nombre') }}
+    </div>
+    <div class="campo col-3">
+      <label for="categoria_id">Categoría <span class="req" aria-hidden="true">*</span></label>
+      <select class="entrada" id="categoria_id" name="categoria_id" required {{ inv('categoria_id') }}>
+        <option value="">Selecciona…</option>
+        {% for c in categorias %}<option value="{{ c.id }}" {% if valores.categoria_id == c.id|string %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+      </select>
+      {{ error('categoria_id') }}
+    </div>
+    <div class="campo col-3">
+      <label for="franquicia_id">Franquicia</label>
+      <select class="entrada" id="franquicia_id" name="franquicia_id" {{ inv('franquicia_id') }}>
+        <option value="">Sin franquicia</option>
+        {% for f in franquicias %}<option value="{{ f.id }}" {% if valores.franquicia_id == f.id|string %}selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
+      </select>
+      {{ error('franquicia_id') }}
+    </div>
+    <div class="campo col-2">
+      <label for="precio">Precio <span class="req" aria-hidden="true">*</span></label>
+      <input class="entrada num" type="number" step="0.01" min="0.01" id="precio" name="precio" inputmode="decimal" value="{{ valores.precio }}" placeholder="1200" required {{ inv('precio') }}>
+      {{ error('precio') }}
+    </div>
+    <div class="campo col-2">
+      <label for="precio_oferta">Precio de oferta</label>
+      <input class="entrada num" type="number" step="0.01" min="0.01" id="precio_oferta" name="precio_oferta" inputmode="decimal" value="{{ valores.precio_oferta }}" placeholder="Sin oferta" {{ inv('precio_oferta') }}>
+      {{ error('precio_oferta') }}
+    </div>
+    <div class="campo col-2">
+      <label for="stock">Piezas <span class="req" aria-hidden="true">*</span></label>
+      <input class="entrada num" type="number" step="1" min="0" id="stock" name="stock" inputmode="numeric" value="{{ valores.stock }}" placeholder="0" required {{ inv('stock') }}>
+      {{ error('stock') }}
+    </div>
+    <div class="campo col-6">
+      <label for="descripcion">Descripción</label>
+      <textarea class="entrada" id="descripcion" name="descripcion" placeholder="Marca, tamaño, material, edición…">{{ valores.descripcion }}</textarea>
+    </div>
+    <label class="casilla col-6"><input type="checkbox" name="es_preventa" {% if valores.es_preventa %}checked{% endif %}> Es preventa</label>
+    <div class="col-6">
+      <button class="btn btn--slime btn--grande">{{ 'Guardar cambios' if actual else 'Dar de alta' }}</button>
+    </div>
   </div>
 
-  <div class="col-md-6">
-    <label class="form-label" for="categoria_id">Categoría <span class="text-danger">*</span></label>
-    <select class="form-select {{ invalido('categoria_id') }}" id="categoria_id" name="categoria_id" required>
-      <option value="">Seleccionar…</option>
-      {% for c in categorias %}
-        <option value="{{ c.id }}" {% if valores.categoria_id == c.id|string %}selected{% endif %}>{{ c.nombre }}</option>
-      {% endfor %}
-    </select>
-    {{ error('categoria_id') }}
-  </div>
-
-  <div class="col-md-6">
-    <label class="form-label" for="franquicia_id">Franquicia</label>
-    <select class="form-select {{ invalido('franquicia_id') }}" id="franquicia_id" name="franquicia_id">
-      <option value="">Sin franquicia</option>
-      {% for f in franquicias %}
-        <option value="{{ f.id }}" {% if valores.franquicia_id == f.id|string %}selected{% endif %}>{{ f.nombre }}</option>
-      {% endfor %}
-    </select>
-    {{ error('franquicia_id') }}
-  </div>
-
-  <div class="col-md-4">
-    <label class="form-label" for="precio">Precio <span class="text-danger">*</span></label>
-    <input class="form-control {{ invalido('precio') }}" type="number" step="0.01" min="0.01" id="precio" name="precio" value="{{ valores.precio }}" required>
-    {{ error('precio') }}
-  </div>
-
-  <div class="col-md-4">
-    <label class="form-label" for="precio_oferta">Precio de oferta</label>
-    <input class="form-control {{ invalido('precio_oferta') }}" type="number" step="0.01" min="0.01" id="precio_oferta" name="precio_oferta" value="{{ valores.precio_oferta }}">
-    <div class="form-text">Vacío = sin oferta. Si ya tiene una, el nuevo valor la reemplaza.</div>
-    {{ error('precio_oferta') }}
-  </div>
-
-  <div class="col-md-4">
-    <label class="form-label" for="stock">Piezas en stock <span class="text-danger">*</span></label>
-    <input class="form-control {{ invalido('stock') }}" type="number" step="1" min="0" id="stock" name="stock" value="{{ valores.stock }}" required>
-    {{ error('stock') }}
-  </div>
-
-  <div class="col-12">
-    <label class="form-label" for="imagen_url">URL de la imagen</label>
-    <input class="form-control {{ invalido('imagen_url') }}" type="url" id="imagen_url" name="imagen_url" value="{{ valores.imagen_url }}" placeholder="https://…">
-    {{ error('imagen_url') }}
-  </div>
-
-  <div class="col-12">
-    <label class="form-label" for="descripcion">Descripción</label>
-    <textarea class="form-control" id="descripcion" name="descripcion" rows="3">{{ valores.descripcion }}</textarea>
-  </div>
-
-  <div class="col-12 form-check ms-2">
-    <input class="form-check-input" type="checkbox" id="es_preventa" name="es_preventa" {% if valores.es_preventa %}checked{% endif %}>
-    <label class="form-check-label" for="es_preventa">Es preventa</label>
-  </div>
-
-  <div class="col-12">
-    <button class="btn btn-dark">{{ 'Guardar cambios' if actual else 'Dar de alta' }}</button>
-  </div>
+  <aside class="sticker subida" aria-label="Imagen del producto">
+    <div class="subida__vista" id="vista-previa">
+      {% if imagen_actual %}<img src="{{ imagen_actual }}" alt="Imagen actual de {{ valores.nombre }}">
+      {% else %}<div class="sin-foto">{{ icono('foto') }}<span>Sin imagen</span></div>{% endif %}
+    </div>
+    <div class="campo">
+      <label for="imagen_archivo">Subir foto</label>
+      <input type="file" id="imagen_archivo" name="imagen_archivo" accept="image/jpeg,image/png,image/webp" {{ inv('imagen_archivo') }}>
+      {% if errores.imagen_archivo %}{{ error('imagen_archivo') }}{% else %}<span class="ayuda">JPG, PNG o WebP, máximo 5 MB.</span>{% endif %}
+    </div>
+    <div class="o-separador">o</div>
+    <div class="campo">
+      <label for="imagen_url">Pegar enlace de imagen</label>
+      <input class="entrada" type="url" id="imagen_url" name="imagen_url" value="{{ valores.imagen_url }}" placeholder="https://…/figura.jpg" {{ inv('imagen_url') }}>
+      {% if errores.imagen_url %}{{ error('imagen_url') }}{% else %}<span class="ayuda">Clic derecho sobre la imagen → «Copiar dirección de la imagen».</span>{% endif %}
+    </div>
+    {% if imagen_actual %}
+      <label class="casilla"><input type="checkbox" name="quitar_imagen"> Quitar la imagen actual</label>
+    {% endif %}
+  </aside>
 </form>
 {% endblock %}

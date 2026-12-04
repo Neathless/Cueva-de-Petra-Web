@@ -1,0 +1,67 @@
+{# Tabla de folios con acciones directas. Se usa en el panel y en la lista de folios. #}
+{% set ESTADOS = {
+  'APARTADO': ('Por recoger', 'amarillo'),
+  'ENTREGADO': ('Entregado', 'slime'),
+  'CANCELADO': ('Cancelado', 'gris'),
+  'EXPIRADO': ('Expirado', 'rojo'),
+} %}
+
+{% macro tabla_folios(lista, volver, csrf, compacta=false) -%}
+<div class="tabla-envoltura">
+<table class="tabla">
+  <thead>
+    <tr>
+      <th scope="col">Folio</th>
+      <th scope="col">Cliente</th>
+      <th scope="col">Producto</th>
+      <th scope="col" class="der">Total</th>
+      {% if not compacta %}<th scope="col">Estado</th>{% endif %}
+      <th scope="col">{{ 'Vence' if compacta else 'Fechas' }}</th>
+      <th scope="col" class="der"><span class="sr-only">Acciones</span></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for f in lista %}
+    {% set etiqueta, color = ESTADOS[f.estado] %}
+    <tr class="{{ 'fila-vencida' if f.vencido_sin_procesar }}">
+      <td class="codigo" translate="no">{{ f.codigo }}</td>
+      <td>{{ f.cliente }}<span class="sub">{{ f.cliente_email }}</span></td>
+      <td>{{ f.producto }}</td>
+      <td class="der num"><b>{{ f.total|moneda }}</b></td>
+      {% if not compacta %}<td><span class="chip chip--{{ color }}">{{ etiqueta }}</span></td>{% endif %}
+      <td class="num">
+        {% if f.estado == 'APARTADO' %}
+          {{ f.vence_en|fecha }}{% if f.vencido_sin_procesar %}<span class="sub sub--rojo">Vencido</span>{% endif %}
+        {% elif f.estado == 'ENTREGADO' %}{{ f.entregado_en|fecha }}<span class="sub">por {{ f.entregado_por }}</span>
+        {% else %}{{ f.cerrado_en|fecha }}<span class="sub">{{ f.motivo_cierre }}</span>{% endif %}
+      </td>
+      <td>
+        {% if f.estado == 'APARTADO' %}
+        <div class="acciones">
+          <form method="post" action="{{ url_for('admin.folio_entregar', codigo=f.codigo) }}"
+                data-confirmar="¿Confirmas que el folio {{ f.codigo }} ({{ f.total|moneda }}) ya se cobró en caja y se entregó? Esta acción no se puede deshacer.">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="volver" value="{{ volver }}">
+            <button class="btn btn--slime btn--chico">Cobrado y entregado</button>
+          </form>
+          <details class="cancelar">
+            <summary class="btn btn--peligro btn--chico">Cancelar</summary>
+            <form class="cancelar__panel" method="post" action="{{ url_for('admin.folio_cancelar', codigo=f.codigo) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              <input type="hidden" name="volver" value="{{ volver }}">
+              <div class="campo">
+                <label for="motivo-{{ f.codigo }}">Motivo de cancelación</label>
+                <input class="entrada" id="motivo-{{ f.codigo }}" name="motivo" placeholder="El cliente ya no la quiere" required>
+              </div>
+              <button class="btn btn--peligro btn--chico">Cancelar folio {{ f.codigo }}</button>
+            </form>
+          </details>
+        </div>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{%- endmacro %}

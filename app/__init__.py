@@ -60,9 +60,13 @@ def _registrar_errores(app: Flask) -> None:
         400: "La solicitud no es válida. Si enviaste un formulario, recarga la página e inténtalo de nuevo.",
         403: "No tienes permiso para ver esta página.",
         404: "La página que buscas no existe.",
+        413: "El archivo es demasiado grande. El máximo es 5 MB.",
         500: "Ocurrió un error interno. Inténtalo más tarde.",
     }
+    titulos = {400: "Solicitud no válida", 403: "Acceso restringido", 404: "Página no encontrada",
+               413: "Archivo demasiado grande", 500: "Error del servidor"}
     for codigo, mensaje in mensajes.items():
         def manejador(error, codigo=codigo, mensaje=mensaje):
-            return render_template("errores.html", codigo=codigo, mensaje=mensaje), codigo
+            return render_template("errores.html", codigo=codigo, mensaje=mensaje,
+                                   titulo_error=titulos.get(codigo)), codigo
         app.register_error_handler(codigo, manejador)

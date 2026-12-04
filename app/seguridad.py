@@ -33,11 +33,19 @@ def init_app(app) -> None:
 def _cargar_usuario() -> None:
     """
     Antes de cada petición, carga al usuario desde la BD con el id guardado en
-    la sesión. La sesión solo guarda el id (no el rol): si un admin desactiva
-    una cuenta o cambia un rol, el cambio aplica en la siguiente petición.
+    la sesión. Los permisos usan el rol leído de la BD (no la copia que se guarda
+    en la sesión para mostrar): si un admin desactiva una cuenta o cambia un
+    rol, el cambio aplica en la siguiente petición.
     """
     g.usuario = None
-    if request.blueprint in BLUEPRINTS_SIN_BD or request.endpoint == "static":
+    if request.endpoint == "static":
+        return
+    if request.blueprint in BLUEPRINTS_SIN_BD:
+        # Solo para mostrar el nombre en la barra: datos de la sesión firmada,
+        # sin consultar la BD. Estas páginas no tienen acciones protegidas.
+        if session.get("usuario_id") is not None:
+            g.usuario = {"id": session["usuario_id"], "nombre": session.get("nombre", ""),
+                         "rol": session.get("rol", "CLIENTE"), "activo": True}
         return
     usuario_id = session.get("usuario_id")
     if usuario_id is None:
@@ -54,6 +62,9 @@ def iniciar_sesion(usuario: dict) -> None:
     session.clear()
     session.permanent = True
     session["usuario_id"] = usuario["id"]
+    # Copia solo para mostrar (barra de la cafetería); los permisos siempre se leen de la BD.
+    session["nombre"] = usuario["nombre"]
+    session["rol"] = usuario["rol"]
 
 
 def cerrar_sesion() -> None:

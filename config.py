@@ -22,5 +22,8 @@ class Config:
     SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"  # 1 en producción con HTTPS
     PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
 
+    # Tamaño máximo de una petición (protege la subida de imágenes)
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB
+
     # Reglas del negocio configurables
     PASSWORD_MIN_LENGTH = 8

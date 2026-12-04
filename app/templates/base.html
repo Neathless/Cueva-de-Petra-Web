@@ -1,52 +1,81 @@
 {% extends "layout.html" %}
-{# Plantilla base de la app: barra de navegación + mensajes. Diseño definitivo en Fase 3. #}
+{% from "_iconos.html" import icono %}
+{# Plantilla base de todas las pantallas: barra, avisos y pie. #}
+
+{% macro enlace(endpoint, texto) -%}
+  <li><a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ texto }}</a></li>
+{%- endmacro %}
 
 {% block content %}
-<nav class="navbar navbar-expand-md navbar-dark bg-dark">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="{{ url_for('cliente.catalogo') }}">La Cueva de Petra</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menú">
-      <span class="navbar-toggler-icon"></span>
+<a class="sr-only saltar" href="#contenido">Saltar al contenido</a>
+<header class="barra" data-abierta="false">
+  <div class="contenedor barra__fila">
+    <a class="marca" href="{{ url_for('cliente.catalogo') }}">
+      <img src="{{ url_for('static', filename='img/logo-160.png') }}" alt="" width="52" height="52">
+      <span translate="no">La Cueva de Petra</span>
+    </a>
+    <button class="btn btn--borde btn--chico barra__boton" type="button" aria-expanded="false" aria-controls="menu-principal">
+      {{ icono('menu') }} Menú
     </button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('cliente.catalogo') }}">Catálogo</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('cafeteria.menu') }}">Cafetería</a></li>
-        {% if g.usuario and g.usuario.rol == 'CLIENTE' %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('cliente.mis_apartados') }}">Mis apartados</a></li>
-        {% endif %}
-        {% if g.usuario and g.usuario.rol == 'ADMIN' %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Panel</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.inventario') }}">Inventario</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.folios_lista') }}">Folios</a></li>
-        {% endif %}
-      </ul>
-      <div class="d-flex align-items-center gap-2">
+    <div class="barra__menu" id="menu-principal">
+      <nav aria-label="Principal">
+        <ul class="menu">
+          {{ enlace('cliente.catalogo', 'Catálogo') }}
+          {{ enlace('cafeteria.menu', 'Cafetería') }}
+          {% if g.usuario and g.usuario.rol == 'CLIENTE' %}
+            {{ enlace('cliente.mis_apartados', 'Mis apartados') }}
+          {% endif %}
+          {% if g.usuario and g.usuario.rol == 'ADMIN' %}
+            {{ enlace('admin.dashboard', 'Panel') }}
+            {{ enlace('admin.folios_lista', 'Folios') }}
+            {{ enlace('admin.inventario', 'Inventario') }}
+          {% endif %}
+        </ul>
+      </nav>
+      <div class="cuenta">
         {% if g.usuario %}
-          <span class="text-light small">{{ g.usuario.nombre }}</span>
-          <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+          <span class="cuenta__nombre" title="{{ g.usuario.nombre }}">{{ g.usuario.nombre }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-outline-light btn-sm">Cerrar sesión</button>
+            <button class="btn btn--borde btn--chico">Cerrar sesión</button>
           </form>
         {% else %}
-          <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.login') }}">Iniciar sesión</a>
-          <a class="btn btn-light btn-sm" href="{{ url_for('auth.registro') }}">Crear cuenta</a>
+          <a class="btn btn--borde btn--chico" href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+          <a class="btn btn--slime btn--chico" href="{{ url_for('auth.registro') }}">Crear cuenta</a>
         {% endif %}
       </div>
     </div>
   </div>
-</nav>
+</header>
 
-<main class="container py-4">
+<main id="contenido" class="contenedor">
   {% with mensajes = get_flashed_messages(with_categories=true) %}
-    {% for categoria, mensaje in mensajes %}
-      <div class="alert alert-{{ categoria if categoria != 'message' else 'info' }} alert-dismissible fade show" role="alert">
-        {{ mensaje }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-      </div>
-    {% endfor %}
+    {% if mensajes %}
+    <div class="avisos" role="status">
+      {% for categoria, mensaje in mensajes %}
+        <div class="aviso aviso--{{ categoria }}">
+          <span class="aviso__punto" aria-hidden="true"></span>
+          <p>{{ mensaje }}</p>
+          <button type="button" aria-label="Cerrar aviso">{{ icono('x') }}</button>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
   {% endwith %}
 
   {% block cuerpo %}{% endblock %}
 </main>
+
+<footer class="pie-pagina">
+  <div class="contenedor pie-pagina__fila">
+    <ul>
+      <li>{{ icono('mapa') }} Corregidora 404, altos (entre Zaragoza y Llave), Coatzacoalcos</li>
+      <li>{{ icono('reloj') }} Lunes a sábado · 2 PM a 8 PM</li>
+    </ul>
+    <ul>
+      <li><a href="https://www.instagram.com/la_cueva_de_petra/" rel="noopener" target="_blank">{{ icono('instagram') }} Instagram</a></li>
+      <li><a href="https://www.facebook.com/LaCuevaDePetra/" rel="noopener" target="_blank">{{ icono('facebook') }} Facebook</a></li>
+    </ul>
+  </div>
+</footer>
 {% endblock %}

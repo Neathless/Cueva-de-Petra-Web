@@ -114,3 +114,8 @@ def cambiar_activo(producto_id: int, activo: bool) -> Optional[dict]:
 
 def stock_bajo() -> list[dict]:
     return consultar("SELECT id, nombre, stock FROM v_stock_bajo")
+
+
+def dias_apartado() -> int:
+    """Plazo vigente del apartado (tabla parametros), para mostrarlo al cliente."""
+    return consultar_uno("SELECT dias_apartado FROM parametros")["dias_apartado"]

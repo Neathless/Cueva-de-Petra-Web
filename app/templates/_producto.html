@@ -1,0 +1,28 @@
+{# Tarjeta de producto como sticker. Uso: {{ tarjeta(p) }} #}
+{% from "_iconos.html" import icono %}
+{% macro tarjeta(p) -%}
+<a class="sticker producto {{ 'producto--agotado' if p.stock == 0 }}" href="{{ url_for('cliente.producto', producto_id=p.id) }}">
+  <div class="producto__etiquetas">
+    {% if p.precio_oferta %}<span class="chip chip--rosa inclinado-izq">Oferta</span>{% endif %}
+    {% if p.es_preventa %}<span class="chip chip--celeste inclinado-der">Preventa</span>{% endif %}
+  </div>
+  <div class="producto__foto">
+    {% if p.imagen_url %}
+      <img src="{{ p.imagen_url }}" alt="{{ p.nombre }}" loading="lazy">
+    {% else %}
+      <div class="sin-foto">{{ icono('foto') }}<span>Foto próximamente</span></div>
+    {% endif %}
+  </div>
+  <div class="producto__cuerpo">
+    <span class="producto__meta">{{ p.franquicia or p.categoria }}</span>
+    <span class="producto__nombre">{{ p.nombre }}</span>
+    <span class="producto__precio">
+      <span class="precio num">{{ p.precio_final|moneda }}</span>
+      {% if p.precio_oferta %}<span class="precio--antes num">{{ p.precio|moneda }}</span>{% endif %}
+    </span>
+    {% if p.stock == 0 %}<span class="stock stock--agotado">Agotado</span>
+    {% elif p.stock <= 3 %}<span class="stock stock--bajo">¡Últimas {{ p.stock }}!</span>
+    {% else %}<span class="stock">{{ p.stock }} disponibles</span>{% endif %}
+  </div>
+</a>
+{%- endmacro %}

@@ -1,59 +1,60 @@
 {% extends "base.html" %}
-{% block title %}Panel | Cueva de Petra{% endblock %}
+{% from "_iconos.html" import icono %}
+{% from "admin/_folios.html" import tabla_folios with context %}
+{% block title %}Panel | La Cueva de Petra{% endblock %}
 {% block cuerpo %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 m-0">Panel de administración</h1>
-  <form method="post" action="{{ url_for('admin.folios_expirar') }}" class="m-0">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn-outline-secondary btn-sm" title="Ejecuta el mismo proceso que corre a diario">
-      Procesar vencidos ({{ resumen.vencidos_sin_procesar }})
-    </button>
-  </form>
+<div class="encabezado">
+  <div>
+    <h1>Mostrador</h1>
+    <p>Busca el folio del cliente, cóbralo en caja y márcalo como entregado.</p>
+  </div>
+  <a class="btn btn--borde" href="{{ url_for('admin.producto_nuevo') }}">{{ icono('mas') }} Alta de figura</a>
 </div>
 
-<div class="row g-3 mb-4">
-  {% for etiqueta, valor in [('Apartados', resumen.apartados), ('Entregados', resumen.entregados),
-                              ('Cancelados', resumen.cancelados), ('Expirados', resumen.expirados)] %}
-  <div class="col-6 col-md-2"><div class="card"><div class="card-body">
-    <div class="small text-muted">{{ etiqueta }}</div><div class="fs-3 fw-bold">{{ valor }}</div>
-  </div></div></div>
-  {% endfor %}
-  <div class="col-12 col-md-4"><div class="card"><div class="card-body">
-    <div class="small text-muted">Total vendido (folios entregados)</div>
-    <div class="fs-3 fw-bold">{{ resumen.total_vendido|moneda }}</div>
-  </div></div></div>
+<form class="caja" method="get" action="{{ url_for('admin.folios_lista') }}" role="search">
+  <div class="campo">
+    <label for="codigo">Código de folio</label>
+    <input class="entrada" id="codigo" name="codigo" placeholder="CP-3334B4EF" autocomplete="off" spellcheck="false" autocapitalize="characters" autofocus>
+  </div>
+  <button class="btn btn--tinta">{{ icono('buscar') }} Buscar</button>
+</form>
+
+<div class="conteos" aria-label="Resumen de folios">
+  <a class="conteo" href="{{ url_for('admin.folios_lista', estado='APARTADO') }}"><span class="chip chip--amarillo">Por recoger</span><b>{{ resumen.apartados }}</b></a>
+  <a class="conteo" href="{{ url_for('admin.folios_lista', estado='ENTREGADO') }}"><span class="chip chip--slime">Entregados</span><b>{{ resumen.entregados }}</b></a>
+  <a class="conteo" href="{{ url_for('admin.folios_lista', estado='CANCELADO') }}"><span class="chip chip--gris">Cancelados</span><b>{{ resumen.cancelados }}</b></a>
+  <a class="conteo" href="{{ url_for('admin.folios_lista', estado='EXPIRADO') }}"><span class="chip chip--rojo">Expirados</span><b>{{ resumen.expirados }}</b></a>
+  <span class="conteo">Total vendido <b class="verde">{{ resumen.total_vendido|moneda }}</b></span>
 </div>
 
-<div class="row g-4">
-  <div class="col-lg-7">
-    <h2 class="h5">Apartados por recoger</h2>
+<div class="columnas">
+  <section class="bloque" aria-labelledby="t-pendientes">
+    <header>
+      <h2 id="t-pendientes">Por recoger</h2>
+      {% if resumen.vencidos_sin_procesar %}
+      <form method="post" action="{{ url_for('admin.folios_expirar') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--peligro btn--chico" title="Ejecuta el mismo proceso que corre a diario">Procesar vencidos ({{ resumen.vencidos_sin_procesar }})</button>
+      </form>
+      {% endif %}
+    </header>
     {% if pendientes %}
-    <table class="table table-sm align-middle">
-      <thead><tr><th>Folio</th><th>Cliente</th><th>Producto</th><th>Total</th><th>Vence</th></tr></thead>
-      <tbody>
-      {% for f in pendientes %}
-        <tr class="{{ 'table-danger' if f.vencido_sin_procesar }}">
-          <td class="font-monospace">{{ f.codigo }}</td><td>{{ f.cliente }}</td><td>{{ f.producto }}</td>
-          <td>{{ f.total|moneda }}</td><td class="small">{{ f.vence_en|fecha }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    <a href="{{ url_for('admin.folios_lista') }}" class="small">Ver todos los folios &rarr;</a>
-    {% else %}<p class="text-muted">No hay apartados pendientes.</p>{% endif %}
-  </div>
-  <div class="col-lg-5">
-    <h2 class="h5">Alerta de stock bajo</h2>
-    {% if stock_bajo %}
-    <ul class="list-group">
-      {% for p in stock_bajo %}
-        <li class="list-group-item d-flex justify-content-between">
-          <a href="{{ url_for('admin.producto_editar', producto_id=p.id) }}">{{ p.nombre }}</a>
-          <span class="badge {{ 'bg-danger' if p.stock == 0 else 'bg-warning text-dark' }}">{{ p.stock }}</span>
-        </li>
-      {% endfor %}
-    </ul>
-    {% else %}<p class="text-muted">Todo el inventario tiene stock suficiente.</p>{% endif %}
-  </div>
+      {{ tabla_folios(pendientes, request.full_path, csrf_token(), compacta=true) }}
+    {% else %}
+      <p class="bloque__vacio">No hay apartados pendientes. Cuando un cliente aparte una figura, aparecerá aquí.</p>
+    {% endif %}
+  </section>
+
+  <section class="bloque" aria-labelledby="t-stock">
+    <header><h2 id="t-stock">Stock bajo</h2><a class="btn btn--borde btn--chico" href="{{ url_for('admin.inventario') }}">Inventario</a></header>
+    {% for p in stock_bajo %}
+      <a class="alerta-stock" href="{{ url_for('admin.producto_editar', producto_id=p.id) }}">
+        <span>{{ p.nombre }}</span>
+        <span class="chip {{ 'chip--rojo' if p.stock == 0 else 'chip--amarillo' }} num">{{ 'Agotado' if p.stock == 0 else p.stock ~ ' pzas' }}</span>
+      </a>
+    {% else %}
+      <p class="bloque__vacio">Todo el inventario tiene más de 3 piezas.</p>
+    {% endfor %}
+  </section>
 </div>
 {% endblock %}

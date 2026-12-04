@@ -1,36 +1,51 @@
 {% extends "base.html" %}
-{% block title %}Mis apartados | Cueva de Petra{% endblock %}
+{% from "_iconos.html" import icono %}
+{% block title %}Mis apartados | La Cueva de Petra{% endblock %}
+{% set estados = {
+  'APARTADO': ('Por recoger', 'amarillo'),
+  'ENTREGADO': ('Entregado', 'slime'),
+  'CANCELADO': ('Cancelado', 'gris'),
+  'EXPIRADO': ('Expirado', 'rojo'),
+} %}
 {% block cuerpo %}
-<h1 class="h3 mb-3">Mis apartados</h1>
-<p class="text-muted small">Presenta tu código de folio en sucursal, paga y recoge antes de la fecha límite.</p>
+<div class="encabezado">
+  <div>
+    <h1>Mis apartados</h1>
+    <p>Muestra el código de tu folio en caja, paga y llévate tu figura.</p>
+  </div>
+  <a class="btn btn--borde" href="{{ url_for('cliente.catalogo') }}">Seguir explorando</a>
+</div>
 
 {% if folios %}
-<div class="table-responsive">
-  <table class="table align-middle">
-    <thead>
-      <tr><th>Folio</th><th>Producto</th><th>Total a pagar</th><th>Estado</th><th>Fecha límite / cierre</th></tr>
-    </thead>
-    <tbody>
-    {% for f in folios %}
-      <tr>
-        <td class="fw-bold font-monospace">{{ f.codigo }}</td>
-        <td>{{ f.producto }}</td>
-        <td>{{ f.total|moneda }}</td>
-        <td>
-          {% set colores = {'APARTADO':'warning','ENTREGADO':'success','CANCELADO':'secondary','EXPIRADO':'danger'} %}
-          <span class="badge bg-{{ colores[f.estado] }}">{{ f.estado|capitalize }}</span>
-        </td>
-        <td class="small">
-          {% if f.estado == 'APARTADO' %}Recoger antes del {{ f.vence_en|fecha }}
-          {% elif f.estado == 'ENTREGADO' %}Entregado el {{ f.entregado_en|fecha }}
-          {% else %}{{ f.cerrado_en|fecha }} — {{ f.motivo_cierre }}{% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="folios">
+  {% for f in folios %}
+  {% set etiqueta, color = estados[f.estado] %}
+  <article class="sticker folio {{ 'folio--cerrado' if f.estado != 'APARTADO' }} {{ 'folio--nuevo' if f.codigo == nuevo }}" aria-label="Folio {{ f.codigo }}">
+    <div class="folio__cabeza">
+      <span class="folio__codigo" translate="no">{{ f.codigo }}</span>
+      <span class="chip chip--{{ color }}">{{ etiqueta }}</span>
+    </div>
+    <span class="folio__producto">{{ f.producto }}</span>
+    <hr class="folio__corte">
+    <div class="folio__datos">
+      <div>
+        <span class="etiqueta">Total a pagar</span>
+        <div class="precio num">{{ f.total|moneda }}</div>
+      </div>
+      <div class="folio__limite">
+        {% if f.estado == 'APARTADO' %}Recoge antes del<b class="num">{{ f.vence_en|fecha }}</b>
+        {% elif f.estado == 'ENTREGADO' %}Entregado el<b class="num">{{ f.entregado_en|fecha }}</b>
+        {% else %}{{ f.motivo_cierre or 'Cerrado' }}<b class="num">{{ f.cerrado_en|fecha }}</b>{% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
 </div>
 {% else %}
-  <p>Aún no tienes apartados. <a href="{{ url_for('cliente.catalogo') }}">Explora el catálogo</a>.</p>
+  <div class="vacio">
+    <h3>Aún no apartas nada</h3>
+    <p>Elige una figura del catálogo, apártala con un clic y aquí aparecerá tu folio para recogerla en tienda.</p>
+    <a class="btn btn--slime" href="{{ url_for('cliente.catalogo') }}">Explorar el catálogo</a>
+  </div>
 {% endif %}
 {% endblock %}

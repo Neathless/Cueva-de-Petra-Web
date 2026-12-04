@@ -1,60 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Folios | Cueva de Petra{% endblock %}
+{% from "_iconos.html" import icono %}
+{% from "admin/_folios.html" import tabla_folios with context %}
+{% block title %}Folios | La Cueva de Petra{% endblock %}
+{% set nombres = {'APARTADO': 'Por recoger', 'ENTREGADO': 'Entregados', 'CANCELADO': 'Cancelados', 'EXPIRADO': 'Expirados'} %}
+{% set cuentas = {'APARTADO': resumen.apartados, 'ENTREGADO': resumen.entregados, 'CANCELADO': resumen.cancelados, 'EXPIRADO': resumen.expirados} %}
 {% block cuerpo %}
-<h1 class="h3 mb-3">Folios de apartado</h1>
+<div class="encabezado">
+  <div>
+    <h1>Folios</h1>
+    <p>{% if codigo %}Resultados para «{{ codigo }}» en todos los estados.{% else %}Apartados de los clientes por estado.{% endif %}</p>
+  </div>
+</div>
 
-<form method="get" class="row g-2 mb-3">
-  <div class="col-md-4">
-    <input class="form-control" name="codigo" value="{{ codigo }}" placeholder="Buscar código (CP-…)" autofocus>
+<form class="caja" method="get" role="search">
+  <div class="campo">
+    <label for="codigo">Código de folio</label>
+    <input class="entrada" id="codigo" name="codigo" value="{{ codigo }}" placeholder="CP-3334B4EF" autocomplete="off" spellcheck="false" autocapitalize="characters" {% if not codigo %}autofocus{% endif %}>
   </div>
-  <div class="col-md-3">
-    <select class="form-select" name="estado">
-      {% for e in estados %}<option value="{{ e }}" {% if e == estado %}selected{% endif %}>{{ e|capitalize }}</option>{% endfor %}
-      <option value="TODOS" {% if estado not in estados %}selected{% endif %}>Todos</option>
-    </select>
-  </div>
-  <div class="col-md-2 d-grid"><button class="btn btn-outline-dark">Buscar</button></div>
+  <button class="btn btn--tinta">{{ icono('buscar') }} Buscar</button>
 </form>
 
-<div class="table-responsive">
-<table class="table align-middle">
-  <thead>
-    <tr><th>Folio</th><th>Cliente</th><th>Producto</th><th>Total</th><th>Estado</th><th>Fechas</th><th class="text-end">Acciones</th></tr>
-  </thead>
-  <tbody>
-  {% for f in folios %}
-    <tr class="{{ 'table-danger' if f.vencido_sin_procesar }}">
-      <td class="font-monospace fw-bold">{{ f.codigo }}</td>
-      <td>{{ f.cliente }}<div class="small text-muted">{{ f.cliente_email }}</div></td>
-      <td>{{ f.producto }}</td>
-      <td class="fw-bold">{{ f.total|moneda }}</td>
-      <td>{{ f.estado|capitalize }}</td>
-      <td class="small">
-        Creado: {{ f.creado_en|fecha }}<br>
-        {% if f.estado == 'APARTADO' %}Vence: {{ f.vence_en|fecha }}
-        {% elif f.estado == 'ENTREGADO' %}Entregado: {{ f.entregado_en|fecha }} por {{ f.entregado_por }}
-        {% else %}Cerrado: {{ f.cerrado_en|fecha }} — {{ f.motivo_cierre }}{% endif %}
-      </td>
-      <td class="text-end">
-        {% if f.estado == 'APARTADO' %}
-          <form method="post" action="{{ url_for('admin.folio_entregar', codigo=f.codigo) }}" class="mb-1">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="volver" value="{{ request.full_path }}">
-            <button class="btn btn-success btn-sm w-100">Cobrado y entregado</button>
-          </form>
-          <form method="post" action="{{ url_for('admin.folio_cancelar', codigo=f.codigo) }}" class="d-flex gap-1">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="volver" value="{{ request.full_path }}">
-            <input class="form-control form-control-sm" name="motivo" placeholder="Motivo" required>
-            <button class="btn btn-outline-danger btn-sm">Cancelar</button>
-          </form>
-        {% endif %}
-      </td>
-    </tr>
-  {% else %}
-    <tr><td colspan="7" class="text-center text-muted py-4">No hay folios con esos filtros.</td></tr>
+<nav class="filtros-folios" aria-label="Filtrar por estado">
+  {% for e in estados %}
+    <a class="chip chip--hueco" href="{{ url_for('admin.folios_lista', estado=e) }}" {% if e == estado and not codigo %}aria-current="true"{% endif %}>{{ nombres[e] }} · {{ cuentas[e] }}</a>
   {% endfor %}
-  </tbody>
-</table>
-</div>
+  <a class="chip chip--hueco" href="{{ url_for('admin.folios_lista', estado='TODOS') }}" {% if estado not in estados and not codigo %}aria-current="true"{% endif %}>Todos</a>
+</nav>
+
+<section class="bloque">
+  {% if folios %}
+    {{ tabla_folios(folios, request.full_path, csrf_token()) }}
+  {% else %}
+    <p class="bloque__vacio">{% if codigo %}No existe ningún folio con «{{ codigo }}». Revisa el código con el cliente.{% else %}No hay folios en este estado.{% endif %}</p>
+  {% endif %}
+</section>
 {% endblock %}

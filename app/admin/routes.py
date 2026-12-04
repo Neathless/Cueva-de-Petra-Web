@@ -6,6 +6,7 @@ from ..db import expirar_folios, mensaje_error
 from ..models import catalogo, folios
 from ..seguridad import destino_seguro
 from . import bp
+from . import imagenes
 from .formularios import validar_producto
 
 
@@ -42,12 +43,15 @@ def _formulario_producto(producto_id=None):
         if actual is None:
             abort(404)
 
+    imagen_anterior = actual["imagen_url"] if actual else None
     errores, valores = {}, {}
     if actual:
         valores = {k: ("" if actual[k] is None else str(actual[k])) for k in
                    ("nombre", "descripcion", "franquicia_id", "categoria_id",
                     "precio", "precio_oferta", "stock", "imagen_url")}
         valores["es_preventa"] = actual["es_preventa"]
+        if imagenes.es_local(imagen_anterior):
+            valores["imagen_url"] = ""  # el campo de enlace solo muestra enlaces externos
 
     if request.method == "POST":
         datos, errores, valores = validar_producto(
@@ -56,6 +60,23 @@ def _formulario_producto(producto_id=None):
             {f["id"] for f in franquicias},
         )
         valores["es_preventa"] = datos["es_preventa"]
+        archivo = request.files.get("imagen_archivo")
+        quitar = request.form.get("quitar_imagen") == "on"
+        subida = None
+
+        # Prioridad de la imagen: archivo subido > quitar > enlace > la que ya tenía.
+        if not errores and archivo and archivo.filename:
+            try:
+                subida = imagenes.guardar(archivo)
+            except imagenes.ImagenInvalida as exc:
+                errores["imagen_archivo"] = str(exc)
+        if subida:
+            datos["imagen_url"] = subida
+        elif quitar:
+            datos["imagen_url"] = None
+        elif not datos["imagen_url"]:
+            datos["imagen_url"] = imagen_anterior
+
         if not errores:
             try:
                 if actual:
@@ -64,14 +85,21 @@ def _formulario_producto(producto_id=None):
                 else:
                     catalogo.crear_producto(datos)
                     flash(f"Se dio de alta «{datos['nombre']}».", "success")
-                return redirect(url_for("admin.inventario"))
             except psycopg2.Error as exc:
+                imagenes.borrar(subida)  # no dejar archivos huérfanos
                 flash(mensaje_error(exc), "danger")
+            else:
+                if imagen_anterior != datos["imagen_url"]:
+                    imagenes.borrar(imagen_anterior)
+                return redirect(url_for("admin.inventario"))
+        elif archivo and archivo.filename and "imagen_archivo" not in errores:
+            errores["imagen_archivo"] = "Corrige los demás campos y vuelve a elegir la imagen."
 
     return render_template(
         "admin/producto_form.html",
         actual=actual, valores=valores, errores=errores,
         categorias=categorias, franquicias=franquicias,
+        imagen_actual=imagen_anterior,
     ), (400 if errores else 200)
 
 
@@ -105,12 +133,14 @@ def _volver():
 
 @bp.route("/folios")
 def folios_lista():
-    estado = request.args.get("estado", "APARTADO")
     codigo = request.args.get("codigo", "").strip()[:20]
+    # Al buscar por código se busca en TODOS los estados: en caja lo que importa es encontrarlo.
+    estado = request.args.get("estado", "TODOS" if codigo else "APARTADO")
+    resultados = folios.listar(estado=estado, codigo=codigo or None)
     return render_template(
         "admin/folios.html",
-        folios=folios.listar(estado=estado, codigo=codigo or None),
-        estado=estado, codigo=codigo, estados=folios.ESTADOS,
+        folios=resultados, estado=estado, codigo=codigo, estados=folios.ESTADOS,
+        resumen=folios.resumen(),
     )
 
 

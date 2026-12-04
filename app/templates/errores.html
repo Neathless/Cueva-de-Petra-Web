@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Error {{ codigo }} | Cueva de Petra{% endblock %}
+{% block title %}Error {{ codigo }} | La Cueva de Petra{% endblock %}
 {% block cuerpo %}
-<div class="text-center py-5">
-  <h1 class="display-4 fw-bold">{{ codigo }}</h1>
-  <p class="lead">{{ mensaje }}</p>
-  <a class="btn btn-dark" href="{{ url_for('cliente.catalogo') }}">Volver al catálogo</a>
-</div>
+<section class="error-pagina">
+  <span class="display" aria-hidden="true">{{ codigo }}</span>
+  <h1>{{ titulo_error or "Algo salió mal" }}</h1>
+  <p class="descripcion">{{ mensaje }}</p>
+  <a class="btn btn--slime" href="{{ url_for('cliente.catalogo') }}">Volver al catálogo</a>
+</section>
 {% endblock %}

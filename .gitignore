@@ -221,3 +221,6 @@ __marimo__/
 venv/
 __pycache__/
 .env
+
+# Imágenes subidas por el admin (son datos, no código)
+app/static/uploads/

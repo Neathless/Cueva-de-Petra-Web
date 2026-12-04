@@ -1,75 +1,76 @@
 {% extends "base.html" %}
-{% block title %}Catálogo | Cueva de Petra{% endblock %}
+{% from "_iconos.html" import icono %}
+{% from "_producto.html" import tarjeta %}
+{% block title %}Catálogo | La Cueva de Petra{% endblock %}
 {% block cuerpo %}
-<h1 class="h3 mb-3">Catálogo de coleccionables</h1>
+<section class="portada">
+  <img class="portada__logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo de La Cueva de Petra" width="190" height="190">
+  <div>
+    <h1><span>Apártalo hoy.</span><span class="verde">Recógelo en la cueva.</span></h1>
+    <ol class="pasos" aria-label="Cómo funciona">
+      <li><b>1</b> Aparta tu figura en línea</li>
+      <li><b>2</b> Recibe tu folio</li>
+      <li><b>3</b> Paga y recoge en tienda</li>
+    </ol>
+  </div>
+</section>
 
-<form method="get" class="row g-2 align-items-end mb-4">
-  <div class="col-md-3">
-    <label class="form-label small" for="q">Buscar</label>
-    <input class="form-control" id="q" name="q" value="{{ filtros.q }}" placeholder="Nombre de la figura">
+<form class="buscador" method="get" role="search" aria-label="Buscar en el catálogo">
+  <div class="buscador__fila">
+    <div class="campo">
+      <label for="q">Buscar</label>
+      <div class="buscador__texto">
+        {{ icono('buscar') }}
+        <input class="entrada" id="q" name="q" value="{{ filtros.q }}" placeholder="Miku, Luffy, Funko…" autocomplete="off">
+      </div>
+    </div>
+    <div class="campo">
+      <label for="franquicia">Franquicia</label>
+      <select class="entrada" id="franquicia" name="franquicia">
+        <option value="">Todas</option>
+        {% for f in franquicias %}<option value="{{ f.id }}" {% if filtros.franquicia == f.id %}selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="categoria">Categoría</label>
+      <select class="entrada" id="categoria" name="categoria">
+        <option value="">Todas</option>
+        {% for c in categorias %}<option value="{{ c.id }}" {% if filtros.categoria == c.id %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="min">Desde $</label>
+      <input class="entrada num" type="number" min="0" step="1" id="min" name="min" inputmode="numeric" value="{{ filtros.min if filtros.min is not none else '' }}" placeholder="0">
+    </div>
+    <div class="campo">
+      <label for="max">Hasta $</label>
+      <input class="entrada num" type="number" min="0" step="1" id="max" name="max" inputmode="numeric" value="{{ filtros.max if filtros.max is not none else '' }}" placeholder="5000">
+    </div>
+    <button class="btn btn--slime">{{ icono('buscar') }} Buscar</button>
   </div>
-  <div class="col-md-2">
-    <label class="form-label small" for="franquicia">Franquicia</label>
-    <select class="form-select" id="franquicia" name="franquicia">
-      <option value="">Todas</option>
-      {% for f in franquicias %}
-        <option value="{{ f.id }}" {% if filtros.franquicia == f.id %}selected{% endif %}>{{ f.nombre }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-2">
-    <label class="form-label small" for="categoria">Categoría</label>
-    <select class="form-select" id="categoria" name="categoria">
-      <option value="">Todas</option>
-      {% for c in categorias %}
-        <option value="{{ c.id }}" {% if filtros.categoria == c.id %}selected{% endif %}>{{ c.nombre }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-6 col-md-2">
-    <label class="form-label small" for="min">Precio mín.</label>
-    <input class="form-control" type="number" min="0" step="0.01" id="min" name="min" value="{{ filtros.min or '' }}">
-  </div>
-  <div class="col-6 col-md-2">
-    <label class="form-label small" for="max">Precio máx.</label>
-    <input class="form-control" type="number" min="0" step="0.01" id="max" name="max" value="{{ filtros.max or '' }}">
-  </div>
-  <div class="col-md-1 d-grid">
-    <button class="btn btn-dark">Filtrar</button>
+  <div class="chips" aria-label="Categorías">
+    <a class="chip chip--hueco" href="{{ url_for('cliente.catalogo') }}" {% if not filtros.categoria %}aria-current="true"{% endif %}>Todo</a>
+    {% for c in categorias %}
+      <a class="chip chip--hueco" href="{{ url_for('cliente.catalogo', categoria=c.id) }}" {% if filtros.categoria == c.id %}aria-current="true"{% endif %}>{{ c.nombre }}</a>
+    {% endfor %}
   </div>
 </form>
 
-{% if productos %}
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-  {% for p in productos %}
-  <div class="col">
-    <div class="card h-100">
-      {% if p.imagen_url %}
-        <img src="{{ p.imagen_url }}" class="card-img-top" alt="{{ p.nombre }}" style="object-fit:cover;height:200px">
-      {% else %}
-        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height:200px">Sin imagen</div>
-      {% endif %}
-      <div class="card-body d-flex flex-column">
-        <div class="small text-muted">{{ p.franquicia or 'Sin franquicia' }} · {{ p.categoria }}</div>
-        <h2 class="h6 mt-1">{{ p.nombre }}</h2>
-        <div class="mt-auto">
-          {% if p.precio_oferta %}
-            <span class="badge bg-danger">Oferta</span>
-            <span class="text-decoration-line-through text-muted small">{{ p.precio|moneda }}</span>
-          {% endif %}
-          {% if p.es_preventa %}<span class="badge bg-info text-dark">Preventa</span>{% endif %}
-          <div class="fw-bold fs-5">{{ p.precio_final|moneda }}</div>
-          <div class="small {{ 'text-success' if p.stock > 0 else 'text-danger' }}">
-            {{ p.stock ~ ' disponible(s)' if p.stock > 0 else 'Agotado' }}
-          </div>
-          <a class="btn btn-outline-dark btn-sm mt-2 w-100" href="{{ url_for('cliente.producto', producto_id=p.id) }}">Ver detalle</a>
-        </div>
-      </div>
-    </div>
-  </div>
-  {% endfor %}
+{% set hay_filtros = filtros.q or filtros.franquicia or filtros.categoria or filtros.min is not none or filtros.max is not none %}
+<div class="resultados">
+  <h2>{{ 'Resultados' if hay_filtros else 'En la cueva ahora' }}</h2>
+  <span class="suave num">{{ productos|length }} {{ 'pieza' if productos|length == 1 else 'piezas' }}</span>
 </div>
+
+{% if productos %}
+  <div class="rejilla">
+    {% for p in productos %}{{ tarjeta(p) }}{% endfor %}
+  </div>
 {% else %}
-  <p class="text-muted">No hay productos que coincidan con tu búsqueda.</p>
+  <div class="vacio">
+    <h3>{{ 'Nada con esos filtros' if hay_filtros else 'El catálogo se está llenando' }}</h3>
+    <p>{% if hay_filtros %}Prueba con otra franquicia o un rango de precio más amplio.{% else %}Muy pronto verás aquí las figuras, Funko y preventas disponibles en tienda.{% endif %}</p>
+    {% if hay_filtros %}<a class="btn btn--borde" href="{{ url_for('cliente.catalogo') }}">Ver todo el catálogo</a>{% endif %}
+  </div>
 {% endif %}
 {% endblock %}

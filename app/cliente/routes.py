@@ -58,7 +58,7 @@ def producto(producto_id: int):
     p = catalogo.obtener_producto(producto_id)
     if p is None:
         abort(404)
-    return render_template("cliente/producto.html", p=p)
+    return render_template("cliente/producto.html", p=p, dias_apartado=catalogo.dias_apartado())
 
 
 @bp.route("/apartar/<int:producto_id>", methods=["POST"])
@@ -75,13 +75,18 @@ def apartar(producto_id: int):
         f"antes del {folio['vence_en']:%d/%m/%Y %H:%M}.",
         "success",
     )
-    return redirect(url_for("cliente.mis_apartados"))
+    # ?nuevo= solo marca qué folio se anima al llegar; no da acceso a nada.
+    return redirect(url_for("cliente.mis_apartados", nuevo=folio["codigo"]))
 
 
 @bp.route("/mis-apartados")
 @requiere_rol("CLIENTE")
 def mis_apartados():
-    return render_template("cliente/mis_apartados.html", folios=folios.de_usuario(g.usuario["id"]))
+    return render_template(
+        "cliente/mis_apartados.html",
+        folios=folios.de_usuario(g.usuario["id"]),
+        nuevo=request.args.get("nuevo", ""),
+    )
 
 
 @bp.route("/salud")
